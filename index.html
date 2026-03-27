@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>STEELWORKS — Inventory Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="toast-container"></div>
+
+<div id="login-page">
+  <div class="login-card">
+    <div class="login-logo">STEELWORKS</div>
+    <div class="login-tagline">// Inventory Management System</div>
+    <h2>Sign in to your account</h2>
+    <div class="login-error" id="login-error">
+      <span>⚠</span>
+      <span id="login-error-msg">Invalid username or password.</span>
+    </div>
+    <div class="form-group">
+      <label for="login-username">Username</label>
+      <input type="text" id="login-username" placeholder="Enter username" autocomplete="username" />
+    </div>
+    <div class="form-group">
+      <label for="login-password">Password</label>
+      <input type="password" id="login-password" placeholder="Enter password" autocomplete="current-password" />
+    </div>
+    <button class="btn-login" id="login-btn">Sign In →</button>
+    <div class="login-hint">
+      Demo — admin: <span>admin / admin123</span> &nbsp;|&nbsp; employee: <span>employee / emp123</span>
+    </div>
+  </div>
+</div>
+
+<div id="app">
+  <!-- Sidebar overlay for mobile -->
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">STEELWORKS</div>
+      <div class="sidebar-sub">// IMS v2.0</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Main</div>
+      <div class="nav-item active" data-page="dashboard">
+        <span class="nav-icon">📊</span> Dashboard
+      </div>
+      <div class="nav-item" data-page="inventory">
+        <span class="nav-icon">📦</span> Inventory
+        <span class="nav-badge" id="low-stock-badge" style="display:none"></span>
+      </div>
+      <div class="nav-item admin-only" data-page="add-product">
+        <span class="nav-icon">➕</span> Add Product
+      </div>
+      <div class="nav-section">Records</div>
+      <div class="nav-item" data-page="orders">
+        <span class="nav-icon">🧾</span> Order History
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="user-avatar" id="user-avatar">A</div>
+        <div class="user-info">
+          <div class="name" id="user-display-name">Admin</div>
+          <div class="role" id="user-display-role">Administrator</div>
+        </div>
+      </div>
+      <button class="btn-logout" id="logout-btn">⏻ Sign Out</button>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <div class="main">
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" id="menu-toggle">☰</button>
+        <div class="page-title" id="page-title">Dashboard</div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn-theme" id="theme-toggle" title="Toggle theme">🌙</button>
+        <button class="btn-csv" id="export-csv" title="Export CSV">
+          ⬇ <span>Export CSV</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+
+      <!-- ── DASHBOARD ── -->
+      <div class="page active" id="page-dashboard">
+        <div class="section-header">
+          <div>
+            <div class="section-title">Overview</div>
+            <div class="section-sub">Real-time inventory summary</div>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card orange">
+            <div class="stat-icon">📦</div>
+            <div class="stat-value" id="stat-total">0</div>
+            <div class="stat-label">Total Products</div>
+            <div class="stat-sub" id="stat-total-qty">0 units in stock</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-icon">⚠️</div>
+            <div class="stat-value" id="stat-low">0</div>
+            <div class="stat-label">Low Stock Items</div>
+            <div class="stat-sub" id="stat-low-sub">Threshold: 10 units</div>
+          </div>
+          <div class="stat-card cyan">
+            <div class="stat-icon">🧾</div>
+            <div class="stat-value" id="stat-orders">0</div>
+            <div class="stat-label">Total Orders</div>
+            <div class="stat-sub" id="stat-orders-sub">All time</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-icon">📈</div>
+            <div class="stat-value" id="stat-cats">0</div>
+            <div class="stat-label">Categories</div>
+            <div class="stat-sub">Across all products</div>
+          </div>
+        </div>
+
+        <div id="low-stock-section" style="display:none">
+          <div class="low-stock-panel">
+            <div class="panel-title">🔴 Low Stock Alert</div>
+            <div id="low-stock-list"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-header">
+            <div>
+              <div class="section-title">Recent Orders</div>
+              <div class="section-sub">Latest 8 transactions</div>
+            </div>
+          </div>
+          <div class="recent-orders" id="recent-orders-list">
+            <div class="empty-state"><div class="icon">🧾</div><p>No orders yet.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── INVENTORY ── -->
+      <div class="page" id="page-inventory">
+        <div class="section-header">
+          <div>
+            <div class="section-title">Inventory</div>
+            <div class="section-sub">Manage stock levels</div>
+          </div>
+        </div>
+        <div class="toolbar">
+          <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="search-input" placeholder="Search products…" autocomplete="off" />
+            <div class="suggestions" id="suggestions" style="display:none"></div>
+          </div>
+          <select class="filter-select" id="category-filter">
+            <option value="">All Categories</option>
+            <option>Steel</option>
+            <option>Aluminum</option>
+            <option>Copper</option>
+            <option>Iron</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Product Name</th>
+                <th>Category</th>
+                <th>Quantity</th>
+                <th>Unit Price</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-table-body">
+              <tr><td colspan="7"><div class="empty-state"><div class="icon">📦</div><p>No products found.</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── ADD PRODUCT ── -->
+      <div class="page" id="page-add-product">
+        <div class="section-header">
+          <div>
+            <div class="section-title">Add Product</div>
+            <div class="section-sub">Admin only — add new inventory items</div>
+          </div>
+        </div>
+        <div class="add-product-card">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Product Name</label>
+              <input type="text" id="add-name" placeholder="e.g. Steel Rod 10mm" />
+            </div>
+            <div class="form-group">
+              <label>Category</label>
+              <select id="add-category" class="filter-select" style="width:100%;padding:.75rem 1rem">
+                <option>Steel</option>
+                <option>Aluminum</option>
+                <option>Copper</option>
+                <option>Iron</option>
+                <option>Other</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Initial Quantity</label>
+              <input type="number" id="add-qty" placeholder="0" min="0" />
+            </div>
+            <div class="form-group">
+              <label>Unit Price ($)</label>
+              <input type="number" id="add-price" placeholder="0.00" min="0" step="0.01" />
+            </div>
+          </div>
+          <button class="btn-primary" id="add-product-btn">➕ Add Product</button>
+        </div>
+      </div>
+
+      <!-- ── ORDER HISTORY ── -->
+      <div class="page" id="page-orders">
+        <div class="section-header">
+          <div>
+            <div class="section-title">Order History</div>
+            <div class="section-sub">All transactions</div>
+          </div>
+        </div>
+        <div class="order-list" id="order-list">
+          <div class="empty-state"><div class="icon">🧾</div><p>No orders yet.</p></div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- Edit product -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <button class="modal-close" id="edit-modal-close">✕</button>
+    <div class="modal-title">Edit Product</div>
+    <div class="form-group">
+      <label>Product Name</label>
+      <input type="text" id="edit-name" />
+    </div>
+    <div class="form-group">
+      <label>Category</label>
+      <select id="edit-category" class="filter-select" style="width:100%;padding:.75rem 1rem">
+        <option>Steel</option>
+        <option>Aluminum</option>
+        <option>Copper</option>
+        <option>Iron</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Quantity</label>
+        <input type="number" id="edit-qty" min="0" />
+      </div>
+      <div class="form-group">
+        <label>Unit Price ($)</label>
+        <input type="number" id="edit-price" min="0" step="0.01" />
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="edit-cancel">Cancel</button>
+      <button class="btn-primary" id="edit-save">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Order modal -->
+<div class="modal-overlay" id="order-modal">
+  <div class="modal">
+    <button class="modal-close" id="order-modal-close">✕</button>
+    <div class="modal-title">Place Order</div>
+    <p style="color:var(--text2);font-size:.9rem;margin-bottom:1.25rem">
+      Ordering: <strong id="order-product-name" style="color:var(--text)"></strong>
+    </p>
+    <p style="color:var(--text2);font-size:.85rem;margin-bottom:1.25rem">
+      Available: <span id="order-available" style="color:var(--success);font-family:'DM Mono',monospace;font-weight:600"></span> units
+    </p>
+    <div class="form-group">
+      <label>Quantity to Order</label>
+      <input type="number" id="order-qty" min="1" placeholder="0" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="order-cancel">Cancel</button>
+      <button class="btn-primary" id="order-confirm">Confirm Order</button>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
